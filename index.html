@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FunPay Price Studio — Liquid Glass Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-base: #060813;
+      --glass-bg: rgba(255, 255, 255, 0.075);
+      --glass-bg-hover: rgba(255, 255, 255, 0.11);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.32);
+      --text-primary: #f5f7ff;
+      --text-secondary: rgba(235, 240, 255, 0.68);
+      --text-muted: rgba(235, 240, 255, 0.45);
+      --accent-cyan: #5eead4;
+      --accent-blue: #60a5fa;
+      --accent-violet: #a78bfa;
+      --ok-bg: rgba(52, 211, 153, 0.16);
+      --ok-border: rgba(52, 211, 153, 0.42);
+      --ok-text: #6ee7b7;
+      --warn-bg: rgba(251, 191, 36, 0.16);
+      --warn-border: rgba(251, 191, 36, 0.42);
+      --warn-text: #fcd34d;
+      --danger-bg: rgba(248, 113, 113, 0.18);
+      --danger-border: rgba(248, 113, 113, 0.45);
+      --danger-text: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Liquid Orbs */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 10%, #101938 0%, #060813 60%);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.55;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 {
+      width: 340px;
+      height: 340px;
+      top: -80px;
+      left: -60px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.55), transparent 70%);
+    }
+    .orb-2 {
+      width: 380px;
+      height: 380px;
+      top: 30%;
+      right: -110px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.52), transparent 70%);
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 320px;
+      height: 320px;
+      bottom: -90px;
+      left: 20%;
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.38), transparent 70%);
+      animation-delay: -11s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -24px) scale(1.08); }
+    }
+
+    /* Layout */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    /* Liquid Glass Surface */
+    .glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.045) 100%);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 0 var(--glass-highlight),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
+        0 14px 36px rgba(0, 0, 0, 0.38);
+      border-radius: 24px;
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+    }
+
+    /* Header */
+    .topbar {
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(94, 234, 212, 0.28), rgba(96, 165, 250, 0.28));
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .rate-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rate-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .rate-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+
+    .btn-glass {
+      cursor: pointer;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.15s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-glass:hover {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
+    }
+
+    .btn-glass:active {
+      transform: scale(0.97);
+    }
+
+    /* Summary KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      padding: 12px 14px;
+      border-radius: 18px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    /* Segmented Control */
+    .tabs-wrap {
+      padding: 5px;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs-wrap::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 1 0 auto;
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      color: #07101f;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(226, 236, 255, 0.86));
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Lot Cards Grid */
+    .lots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .lot-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .lot-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .lot-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .lot-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .lot-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .badge {
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+
+    .badge-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .badge-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .badge-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+
+    /* Competitor input row */
+    .comp-box {
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .comp-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .step-btn:active { transform: scale(0.92); }
+
+    .price-input {
+      width: 72px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 5px 6px;
+      outline: none;
+    }
+
+    .price-input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.22);
+    }
+
+    /* Result Box */
+    .result-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric-pill {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 9px 11px;
+    }
+
+    .metric-pill .m-lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .metric-pill .m-val {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .profit-text {
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .copy-btn {
+      cursor: pointer;
+      border: 1px solid rgba(94, 234, 212, 0.42);
+      background: rgba(94, 234, 212, 0.15);
+      color: #a7f3d0;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover { background: rgba(94, 234, 212, 0.25); }
+    .copy-btn:active { transform: scale(0.96); }
+
+    /* Calculator & Settings panels */
+    .panel {
+      padding: 20px;
+    }
+
+    .panel h2 {
+      margin: 0 0 6px;
+      font-size: 1.08rem;
+    }
+
+    .panel p.desc {
+      margin: 0 0 16px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .field input {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+    }
+
+    .calc-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(94, 234, 212, 0.45);
+      color: #ecfeff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      z-index: 50;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Liquid Glass Header -->
+    <header class="glass topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 21 9 12 22 3 9 12 2"></polygon>
+            <polyline points="3 9 12 13 21 9"></polyline>
+            <line x1="12" y1="22" x2="12" y2="13"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>FunPay Price Studio</h1>
+          <p>Genshin Impact · Учёт +1% карта и -6% вывод</p>
+        </div>
+      </div>
+
+      <div class="rate-bar">
+        <div class="glass-pill rate-pill" id="rateStatusPill">
+          <span class="rate-dot" id="rateDot"></span>
+          <span>1 € = <strong id="rateDisplay">49.40</strong> ₴</span>
+        </div>
+        <button class="btn-glass" id="refreshRateBtn" type="button">↻ Курс НБУ</button>
+      </div>
+    </header>
+
+    <!-- Summary Strip -->
+    <section class="kpi-grid">
+      <div class="glass kpi-card">
+        <div class="kpi-label">Всего лотов</div>
+        <div class="kpi-value" id="kpiTotal">9</div>
+      </div>
+      <div class="glass kpi-card">
+        <div class="kpi-label">Топ-1 в плюсе</div>
+        <div class="kpi-value" id="kpiTopOk" style="color: var(--ok-text);">—</div>
+      </div>
+      <div class="glass kpi-card">
+        <div class="kpi-label">Вывод / Карта</div>
+        <div class="kpi-value" id="kpiFees">-6% / +1%</div>
+      </div>
+      <div class="glass kpi-card">
+        <div class="kpi-label">Наценка витрины</div>
+        <div class="kpi-value" id="kpiMarkup">×1.1489</div>
+      </div>
+    </section>
+
+    <!-- Segmented Navigation -->
+    <nav class="glass tabs-wrap" aria-label="Разделы">
+      <button class="tab-btn active" data-tab="all" type="button">Все лоты</button>
+      <button class="tab-btn" data-tab="crystals" type="button">Кристаллы</button>
+      <button class="tab-btn" data-tab="passes" type="button">Луна и БП</button>
+      <button class="tab-btn" data-tab="calc" type="button">Калькулятор</button>
+      <button class="tab-btn" data-tab="settings" type="button">Настройки</button>
+    </nav>
+
+    <!-- Lots View -->
+    <main id="lotsView" class="lots-grid"></main>
+
+    <!-- Calculator View -->
+    <section id="calcView" class="glass panel hidden">
+      <h2>Калькулятор произвольной сделки</h2>
+      <p class="desc">Проверьте чистую прибыль для любой закупочной цены в гривне и цены на витрине в евро.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="calcCostUah">Цена в игре (грн)</label>
+          <input id="calcCostUah" type="number" step="0.1" value="706.30" />
+        </div>
+        <div class="field">
+          <label for="calcCompEur">Цена конкурента на витрине (€)</label>
+          <input id="calcCompEur" type="number" step="0.01" value="18.01" />
+        </div>
+        <div class="field">
+          <label for="calcMinProfit">Желаемая мин. прибыль (грн)</label>
+          <input id="calcMinProfit" type="number" step="1" value="40" />
+        </div>
+      </div>
+      <div class="calc-summary" id="calcSummary"></div>
+    </section>
+
+    <!-- Settings View -->
+    <section id="settingsView" class="glass panel hidden">
+      <h2>Параметры комиссий и курса</h2>
+      <p class="desc">Изменения автоматически пересчитают все карточки и сохранятся локально.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="setRate">Курс 1 € в гривнах</label>
+          <input id="setRate" type="number" step="0.01" value="49.40" />
+        </div>
+        <div class="field">
+          <label for="setWithdraw">Комиссия вывода FunPay (%)</label>
+          <input id="setWithdraw" type="number" step="0.1" value="6.0" />
+        </div>
+        <div class="field">
+          <label for="setCardMarkup">Двойная конвертация карты (%)</label>
+          <input id="setCardMarkup" type="number" step="0.1" value="1.0" />
+        </div>
+        <div class="field">
+          <label for="setShowcase">Коэффициент витрины FunPay</label>
+          <input id="setShowcase" type="number" step="0.0001" value="1.1489" />
+        </div>
+      </div>
+      <button class="btn-glass" id="resetDefaultsBtn" type="button">Сбросить по умолчанию</button>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">Скопировано</div>
+
+  <script>
+    (function () {
+      // Safe Telegram WebApp initialization
+      try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          window.Telegram.WebApp.ready();
+          window.Telegram.WebApp.expand();
+        }
+      } catch (_) {}
+
+      const STORAGE_KEY = "funpay_liquid_studio_v1";
+
+      const DEFAULT_STATE = {
+        eurToUah: 49.40,
+        withdrawPct: 6.0,
+        cardPct: 1.0,
+        showcaseMarkup: 1.1489,
+        activeTab: "all",
+        lots: [
+          { id: "c60", group: "crystals", name: "60 Кристаллов", costUah: 27.30, minProfitUah: 5, compEur: 0.87 },
+          { id: "c300", group: "crystals", name: "300 Кристаллов", costUah: 125.30, minProfitUah: 10, compEur: 3.39 },
+          { id: "c980", group: "crystals", name: "980 Кристаллов", costUah: 384.30, minProfitUah: 15, compEur: 10.04 },
+          { id: "c1980", group: "crystals", name: "1980 Кристаллов", costUah: 706.30, minProfitUah: 20, compEur: 18.01 },
+          { id: "c3280", group: "crystals", name: "3280 Кристаллов", costUah: 1259.30, minProfitUah: 25, compEur: 30.44 },
+          { id: "c6480", group: "crystals", name: "6480 Кристаллов", costUah: 2519.30, minProfitUah: 35, compEur: 61.40 },
+          { id: "moon", group: "passes", name: "Полая луна (30 дн.)", costUah: 125.30, minProfitUah: 15, compEur: 3.62 },
+          { id: "hymn", group: "passes", name: "Жемчужный гимн", costUah: 251.30, minProfitUah: 25, compEur: 6.89 },
+          { id: "chorus", group: "passes", name: "Жемчужный хор", costUah: 503.30, minProfitUah: 30, compEur: 13.03 }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_STATE,
+            ...parsed,
+            lots: DEFAULT_STATE.lots.map((defLot) => {
+              const saved = (parsed.lots || []).find((l) => l.id === defLot.id);
+              return saved ? { ...defLot, compEur: Number(saved.compEur) || defLot.compEur } : defLot;
+            })
+          };
+        } catch (_) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function computeLot(lot) {
+        const effCostUah = lot.costUah * (1 + state.cardPct / 100);
+        const withdrawKeep = 1 - state.withdrawPct / 100;
+        const minPayoutEur = (effCostUah + lot.minProfitUah) / state.eurToUah / withdrawKeep;
+        const minShowcaseEur = minPayoutEur * state.showcaseMarkup;
+
+        const targetShowcase = Math.max(0.1, lot.compEur - 0.01);
+        const canBeatTop = targetShowcase >= minShowcaseEur;
+
+        const recShowcase = canBeatTop ? targetShowcase : minShowcaseEur;
+        const recPayout = recShowcase / state.showcaseMarkup;
+        const netUah = recPayout * withdrawKeep * state.eurToUah - effCostUah;
+        const marginPct = effCostUah > 0 ? (netUah / effCostUah) * 100 : 0;
+
+        return {
+          effCostUah,
+          recPayout,
+          recShowcase,
+          netUah,
+          marginPct,
+          canBeatTop
+        };
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(`Скопировано: ${text} €`),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast(`Скопировано: ${text} €`); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      function renderKPIs() {
+        const topOkCount = state.lots.filter((l) => computeLot(l).canBeatTop).length;
+        document.getElementById("kpiTotal").textContent = String(state.lots.length);
+        document.getElementById("kpiTopOk").textContent = `${topOkCount} из ${state.lots.length}`;
+        document.getElementById("kpiFees").textContent = `-${state.withdrawPct.toFixed(1)}% / +${state.cardPct.toFixed(1)}%`;
+        document.getElementById("kpiMarkup").textContent = `×${state.showcaseMarkup.toFixed(4)}`;
+        document.getElementById("rateDisplay").textContent = state.eurToUah.toFixed(2);
+      }
+
+      function renderLots() {
+        const container = document.getElementById("lotsView");
+        const filtered = state.lots.filter((l) => {
+          if (state.activeTab === "crystals") return l.group === "crystals";
+          if (state.activeTab === "passes") return l.group === "passes";
+          return true;
+        });
+
+        container.innerHTML = filtered.map((lot) => {
+          const calc = computeLot(lot);
+          const badgeClass = calc.canBeatTop ? "badge-ok" : "badge-warn";
+          const badgeText = calc.canBeatTop ? "Топ-1 в плюсе" : "Защита маржи";
+          const profitColor = calc.netUah >= 0 ? "var(--ok-text)" : "var(--danger-text)";
+          const payoutStr = calc.recPayout.toFixed(2);
+
+          return `
+            <article class="glass lot-card" data-id="${lot.id}">
+              <div class="lot-head">
+                <div>
+                  <h3 class="lot-title">${lot.name}</h3>
+                  <div class="lot-sub">Карта: ~${calc.effCostUah.toFixed(1)} ₴</div>
+                </div>
+                <span class="badge ${badgeClass}">${badgeText}</span>
+              </div>
+
+              <div class="comp-box">
+                <span class="comp-label">Конкурент (€)</span>
+                <div class="stepper">
+                  <button class="step-btn" data-act="dec" data-id="${lot.id}" type="button">−</button>
+                  <input class="price-input" data-act="input" data-id="${lot.id}" type="number" step="0.01" value="${lot.compEur.toFixed(2)}" />
+                  <button class="step-btn" data-act="inc" data-id="${lot.id}" type="button">+</button>
+                </div>
+              </div>
+
+              <div class="result-row">
+                <div class="metric-pill">
+                  <div class="m-lbl">В поле «ЦЕНА»</div>
+                  <div class="m-val" style="color: var(--accent-cyan);">${payoutStr} €</div>
+                </div>
+                <div class="metric-pill">
+                  <div class="m-lbl">Витрина</div>
+                  <div class="m-val">${calc.recShowcase.toFixed(2)} €</div>
+                </div>
+              </div>
+
+              <div class="card-footer">
+                <div class="profit-text" style="color: ${profitColor};">
+                  Чистыми: ${calc.netUah >= 0 ? "+" : ""}${calc.netUah.toFixed(1)} ₴ (${calc.marginPct.toFixed(1)}%)
+                </div>
+                <button class="copy-btn" data-act="copy" data-val="${payoutStr}" type="button">Копировать</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function renderCalc() {
+        const rawCost = parseFloat(document.getElementById("calcCostUah").value) || 0;
+        const compEur = parseFloat(document.getElementById("calcCompEur").value) || 0;
+        const minProfit = parseFloat(document.getElementById("calcMinProfit").value) || 0;
+
+        const res = computeLot({ costUah: rawCost, compEur, minProfitUah: minProfit });
+        const summary = document.getElementById("calcSummary");
+        summary.innerHTML = `
+          <div class="metric-pill">
+            <div class="m-lbl">Списание с карты</div>
+            <div class="m-val">${res.effCostUah.toFixed(2)} ₴</div>
+          </div>
+          <div class="metric-pill">
+            <div class="m-lbl">В поле «ЦЕНА»</div>
+            <div class="m-val" style="color: var(--accent-cyan);">${res.recPayout.toFixed(2)} €</div>
+          </div>
+          <div class="metric-pill">
+            <div class="m-lbl">Цена на витрине</div>
+            <div class="m-val">${res.recShowcase.toFixed(2)} €</div>
+          </div>
+          <div class="metric-pill">
+            <div class="m-lbl">Чистая прибыль</div>
+            <div class="m-val" style="color: ${res.netUah >= 0 ? "var(--ok-text)" : "var(--danger-text)"};">
+              ${res.netUah >= 0 ? "+" : ""}${res.netUah.toFixed(1)} ₴ (${res.marginPct.toFixed(1)}%)
+            </div>
+          </div>
+        `;
+      }
+
+      function syncSettingsInputs() {
+        document.getElementById("setRate").value = state.eurToUah.toFixed(2);
+        document.getElementById("setWithdraw").value = state.withdrawPct.toFixed(1);
+        document.getElementById("setCardMarkup").value = state.cardPct.toFixed(1);
+        document.getElementById("setShowcase").value = state.showcaseMarkup.toFixed(4);
+      }
+
+      function renderAll() {
+        const lotsView = document.getElementById("lotsView");
+        const calcView = document.getElementById("calcView");
+        const settingsView = document.getElementById("settingsView");
+
+        lotsView.classList.toggle("hidden", state.activeTab === "calc" || state.activeTab === "settings");
+        calcView.classList.toggle("hidden", state.activeTab !== "calc");
+        settingsView.classList.toggle("hidden", state.activeTab !== "settings");
+
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+        });
+
+        renderKPIs();
+        if (state.activeTab === "calc") renderCalc();
+        else if (state.activeTab === "settings") syncSettingsInputs();
+        else renderLots();
+      }
+
+      async function fetchLiveNbuRate() {
+        const dot = document.getElementById("rateDot");
+        dot.style.background = "#fbbf24";
+        try {
+          const resp = await fetch("https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=EUR&json");
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const data = await resp.json();
+          if (Array.isArray(data) && data[0] && typeof data[0].rate === "number") {
+            state.eurToUah = Number(data[0].rate.toFixed(2));
+            saveState();
+            renderAll();
+            dot.style.background = "#34d399";
+            showToast(`Курс НБУ обновлён: ${state.eurToUah.toFixed(2)} ₴`);
+            return;
+          }
+          throw new Error("Invalid data");
+        } catch (_) {
+          dot.style.background = "#f87171";
+          showToast("Не удалось обновить курс, используется сохранённый");
+        }
+      }
+
+      // Event Listeners
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById("lotsView").addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const act = btn.dataset.act;
+        if (act === "copy") {
+          copyText(btn.dataset.val);
+          return;
+        }
+        const lot = state.lots.find((l) => l.id === btn.dataset.id);
+        if (!lot) return;
+        if (act === "dec") lot.compEur = Math.max(0.1, Number((lot.compEur - 0.05).toFixed(2)));
+        if (act === "inc") lot.compEur = Number((lot.compEur + 0.05).toFixed(2));
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("lotsView").addEventListener("change", (e) => {
+        const input = e.target;
+        if (!input.classList.contains("price-input")) return;
+        const lot = state.lots.find((l) => l.id === input.dataset.id);
+        if (!lot) return;
+        const val = parseFloat(input.value);
+        if (!isNaN(val) && val > 0) {
+          lot.compEur = Number(val.toFixed(2));
+          saveState();
+          renderAll();
+        }
+      });
+
+      ["calcCostUah", "calcCompEur", "calcMinProfit"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderCalc);
+      });
+
+      document.getElementById("setRate").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (v > 10) { state.eurToUah = v; saveState(); renderKPIs(); }
+      });
+      document.getElementById("setWithdraw").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (v >= 0 && v < 50) { state.withdrawPct = v; saveState(); renderKPIs(); }
+      });
+      document.getElementById("setCardMarkup").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (v >= 0 && v < 30) { state.cardPct = v; saveState(); renderKPIs(); }
+      });
+      document.getElementById("setShowcase").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (v >= 1 && v < 2) { state.showcaseMarkup = v; saveState(); renderKPIs(); }
+      });
+
+      document.getElementById("resetDefaultsBtn").addEventListener("click", () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        saveState();
+        renderAll();
+        showToast("Настройки сброшены");
+      });
+
+      document.getElementById("refreshRateBtn").addEventListener("click", fetchLiveNbuRate);
+
+      renderAll();
+      fetchLiveNbuRate();
+    })();
+  </script>
+</body>
+</html>
