@@ -544,7 +544,7 @@
         </div>
         <div>
           <h1>FunPay Price Studio</h1>
-          <p>Genshin Impact · Учёт +1% карта и -6% вывод</p>
+          <p>Genshin Impact · Monobank: 0% до 445 ₴, +0.8% свыше · -6% вывод</p>
         </div>
       </div>
 
@@ -569,7 +569,7 @@
       </div>
       <div class="glass kpi-card">
         <div class="kpi-label">Вывод / Карта</div>
-        <div class="kpi-value" id="kpiFees">-6% / +1%</div>
+        <div class="kpi-value" id="kpiFees">-6% / +0.8%</div>
       </div>
       <div class="glass kpi-card">
         <div class="kpi-label">Наценка витрины</div>
@@ -624,8 +624,12 @@
           <input id="setWithdraw" type="number" step="0.1" value="6.0" />
         </div>
         <div class="field">
-          <label for="setCardMarkup">Двойная конвертация карты (%)</label>
-          <input id="setCardMarkup" type="number" step="0.1" value="1.0" />
+          <label for="setCardMarkup">Конвертация карты > $10 (%)</label>
+          <input id="setCardMarkup" type="number" step="0.1" value="0.8" />
+        </div>
+        <div class="field">
+          <label for="setDccLimit">Бесплатный лимит банка (₴)</label>
+          <input id="setDccLimit" type="number" step="5" value="445" />
         </div>
         <div class="field">
           <label for="setShowcase">Коэффициент витрины FunPay</label>
@@ -653,7 +657,8 @@
       const DEFAULT_STATE = {
         eurToUah: 49.40,
         withdrawPct: 6.0,
-        cardPct: 1.0,
+        cardPct: 0.8,
+        dccFreeLimitUah: 445.0,
         showcaseMarkup: 1.1489,
         activeTab: "all",
         lots: [
@@ -696,7 +701,7 @@
       }
 
       function computeLot(lot) {
-        const effCostUah = lot.costUah * (1 + state.cardPct / 100);
+        const effCostUah = lot.costUah <= state.dccFreeLimitUah ? lot.costUah : lot.costUah * (1 + state.cardPct / 100);
         const withdrawKeep = 1 - state.withdrawPct / 100;
         const minPayoutEur = (effCostUah + lot.minProfitUah) / state.eurToUah / withdrawKeep;
         const minShowcaseEur = minPayoutEur * state.showcaseMarkup;
@@ -847,6 +852,7 @@
         document.getElementById("setRate").value = state.eurToUah.toFixed(2);
         document.getElementById("setWithdraw").value = state.withdrawPct.toFixed(1);
         document.getElementById("setCardMarkup").value = state.cardPct.toFixed(1);
+        document.getElementById("setDccLimit").value = state.dccFreeLimitUah.toFixed(0);
         document.getElementById("setShowcase").value = state.showcaseMarkup.toFixed(4);
       }
 
@@ -944,6 +950,10 @@
       document.getElementById("setCardMarkup").addEventListener("input", (e) => {
         const v = parseFloat(e.target.value);
         if (v >= 0 && v < 30) { state.cardPct = v; saveState(); renderKPIs(); }
+      });
+      document.getElementById("setDccLimit").addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        if (v >= 0 && v < 5000) { state.dccFreeLimitUah = v; saveState(); renderKPIs(); }
       });
       document.getElementById("setShowcase").addEventListener("input", (e) => {
         const v = parseFloat(e.target.value);
